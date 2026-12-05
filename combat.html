@@ -4,7 +4,7 @@
     <link rel="icon" type="image/png" href="favicon.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Боевой трекер и Карты — D&D</title>
+    <title>Боевой трекер — D&D</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600&display=swap');
 
@@ -35,9 +35,9 @@
             font-family: 'Cinzel', serif;
             color: #c9a227;
             text-align: center;
-            margin-top: 50px;
+            margin-top: 40px;
             margin-bottom: 20px;
-            font-size: 1.8em;
+            font-size: 1.6em;
             border-bottom: 1px solid #444;
             padding-bottom: 10px;
         }
@@ -139,12 +139,17 @@
             margin-top: 5px;
             overflow: hidden;
             border: 1px solid #222;
+            position: relative;
         }
         .hp-fill {
             height: 100%;
             background-color: #a83232;
             transition: width 0.3s ease;
             box-shadow: inset 0 0 5px rgba(0,0,0,0.5);
+        }
+        /* Стиль для оверхила (когда ХП больше максимума) */
+        .hp-fill.overheal {
+            background-color: #4a90e2; /* Синий цвет для оверхила */
         }
 
         /* Блок состояний */
@@ -186,131 +191,57 @@
         }
 
         /* ==========================================
-           СТИЛИ ДЛЯ РЕДАКТОРА КАРТ
+           НОВЫЙ БЛОК: СПРАВОЧНИК СОСТОЯНИЙ
            ========================================== */
-        .map-editor-container {
+        .conditions-dictionary {
             background-color: rgba(42, 42, 42, 0.95);
             border: 1px solid #444;
             border-left: 5px solid #c9a227;
             padding: 20px;
             border-radius: 6px;
             box-shadow: 0 4px 8px rgba(0,0,0,0.4);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
+            margin-top: 20px;
         }
 
-        .map-controls {
-            display: flex;
-            gap: 15px;
-            flex-wrap: wrap;
-            justify-content: center;
-            margin-bottom: 20px;
+        .dict-table {
             width: 100%;
+            border-collapse: collapse;
         }
 
-        .tool-group {
-            background-color: #2a2a2a;
-            padding: 10px;
-            border-radius: 6px;
-            border: 1px solid #444;
-            display: flex;
-            gap: 5px;
-            align-items: center;
-        }
-
-        .tool-group label {
+        .dict-table th {
+            background-color: #333;
             color: #c9a227;
-            font-weight: bold;
-            margin-right: 5px;
+            padding: 10px;
+            text-align: left;
+            border-bottom: 2px solid #c9a227;
         }
 
-        .tool-btn {
-            background-color: #444;
-            color: #e8e0d0;
-            border: 1px solid #555;
-            padding: 8px 12px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 1em;
-            transition: all 0.2s;
-        }
-        .tool-btn:hover { background-color: #555; }
-        .tool-btn.active {
-            background-color: #c9a227;
-            color: #1a1a1a;
-            border-color: #c9a227;
-            font-weight: bold;
+        .dict-table td {
+            border: 1px solid #444;
+            padding: 10px;
+            vertical-align: middle;
         }
 
-        .color-picker {
-            width: 40px;
-            height: 36px;
-            padding: 0;
-            border: none;
-            cursor: pointer;
-            background: none;
-        }
-
-        .emoji-picker {
-            display: flex;
-            gap: 5px;
-            flex-wrap: wrap;
-        }
-        .emoji-btn {
-            font-size: 24px;
-            background: none;
-            border: 2px solid transparent;
-            cursor: pointer;
-            padding: 5px;
-            border-radius: 4px;
-            transition: all 0.2s;
-        }
-        .emoji-btn:hover { background-color: #444; }
-        .emoji-btn.active {
-            border-color: #c9a227;
-            background-color: #444;
-            transform: scale(1.1);
-        }
-
-        .canvas-wrapper {
-            position: relative;
-            overflow: auto; /* Скролл, если карта огромная */
-            max-width: 100%;
-            max-height: 600px;
-            border: 3px solid #555;
-            background-color: #0f0f0f;
-            box-shadow: inset 0 0 20px #000;
-        }
-
-        canvas {
-            display: block;
-            background-color: #333; /* Цвет пустой клетки */
-            cursor: crosshair;
-        }
-
-        /* Слой для смайликов */
-        #emoji-layer {
-            position: absolute;
-            top: 0;
-            left: 0;
+        .dict-table input {
             width: 100%;
-            height: 100%;
-            pointer-events: none; /* Чтобы клики проходили сквозь, если нужно */
+            background-color: transparent;
+            border: none;
+            color: #e8e0d0;
+            font-family: inherit;
+            font-size: 1em;
+            padding: 5px;
+        }
+        .dict-table input:focus {
+            outline: 1px solid #c9a227;
+            background-color: #1a1a1a;
         }
 
-        .placed-emoji {
-            position: absolute;
-            font-size: 24px;
-            cursor: pointer;
-            pointer-events: auto; /* Включаем клики только для смайликов */
-            transform: translate(-50%, -50%); /* Центрируем по точке клика */
-            user-select: none;
-            transition: transform 0.1s;
-        }
-        .placed-emoji:hover {
-            transform: translate(-50%, -50%) scale(1.2);
-            z-index: 10;
+        /* Стили для пустого состояния */
+        .empty-dict {
+            text-align: center;
+            color: #888;
+            font-style: italic;
+            padding: 20px;
         }
     </style>
 </head>
@@ -346,63 +277,21 @@
         </tbody>
     </table>
 
-    <!-- ==========================================
-         РЕДАКТОР КАРТ
-         ========================================== -->
-    <h2>🗺️ Редактор карт</h2>
-    <div class="map-editor-container">
-        
-        <!-- Панель управления -->
-        <div class="map-controls">
-            <div class="tool-group">
-                <label>Сетка:</label>
-                <input type="number" id="grid-w" value="20" min="5" max="100" style="width: 60px;" title="Ширина">
-                <span>x</span>
-                <input type="number" id="grid-h" value="20" min="5" max="100" style="width: 60px;" title="Высота">
-                <button class="btn btn-small" id="create-grid-btn">Создать</button>
-            </div>
-
-            <div class="tool-group">
-                <label>Слой:</label>
-                <button class="tool-btn active" id="layer-map-btn" data-layer="map">🗺️ Карта</button>
-                <button class="tool-btn" id="layer-obj-btn" data-layer="obj">👾 Фигурки</button>
-            </div>
-
-            <!-- Инструменты для слоя Карты -->
-            <div class="tool-group" id="map-tools">
-                <button class="tool-btn active" id="tool-brush" data-tool="brush" title="Кисть">🖌️</button>
-                <button class="tool-btn" id="tool-line" data-tool="line" title="Линия">📏</button>
-                <button class="tool-btn" id="tool-rect" data-tool="rect" title="Прямоугольник">⬜</button>
-                <button class="tool-btn" id="tool-fill" data-tool="fill" title="Заливка">🪣</button>
-                <button class="tool-btn" id="tool-eraser" data-tool="eraser" title="Ластик">🧽</button>
-                <input type="color" id="color-picker" class="color-picker" value="#c9a227" title="Цвет">
-                <button class="btn btn-small btn-danger" id="clear-map-btn" style="margin-left: 10px;">Очистить карту</button>
-            </div>
-
-            <!-- Инструменты для слоя Фигурки -->
-            <div class="tool-group" id="obj-tools" style="display: none;">
-                <div class="emoji-picker" id="emoji-picker">
-                    <button class="emoji-btn active" data-emoji="🔴">🔴</button>
-                    <button class="emoji-btn" data-emoji="🟢">🟢</button>
-                    <button class="emoji-btn" data-emoji="🔵">🔵</button>
-                    <button class="emoji-btn" data-emoji="⚔️">⚔️</button>
-                    <button class="emoji-btn" data-emoji="💀">💀</button>
-                    <button class="emoji-btn" data-emoji="🐉">🐉</button>
-                    <button class="emoji-btn" data-emoji="🏹">🏹</button>
-                    <button class="emoji-btn" data-emoji="🛡️">🛡️</button>
-                    <button class="emoji-btn" data-emoji="❓">❓</button>
-                </div>
-                <button class="btn btn-small btn-danger" id="clear-obj-btn" style="margin-left: 10px;">Удалить все</button>
-            </div>
-        </div>
-
-        <!-- Холст -->
-        <div class="canvas-wrapper" id="canvas-wrapper">
-            <!-- Нижний слой (Рисунок) -->
-            <canvas id="map-canvas"></canvas>
-            <!-- Верхний слой (Фигурки) -->
-            <div id="emoji-layer"></div>
-        </div>
+    <!-- Новый блок: Справочник состояний -->
+    <h2>📖 Справочник состояний</h2>
+    <div class="conditions-dictionary">
+        <table class="dict-table">
+            <thead>
+                <tr>
+                    <th style="width: 30%;">Состояние</th>
+                    <th>Что делает</th>
+                </tr>
+            </thead>
+            <tbody id="dict-body">
+                <!-- Строки будут добавляться динамически -->
+            </tbody>
+        </table>
+        <div id="dict-empty" class="empty-dict">Состояния не добавлены. Добавьте эффект кому-нибудь в таблице выше.</div>
     </div>
 
     <script>
@@ -410,13 +299,57 @@
         // ЛОГИКА БОЕВОГО ТРЕКЕРА
         // ==========================================
         let combatants = [];
+        // Массив для хранения справочника состояний
+        let stateDictionary = [];
 
         const trackerBody = document.getElementById('tracker-body');
+        const dictBody = document.getElementById('dict-body');
+        const dictEmpty = document.getElementById('dict-empty');
 
         function sortCombatants() {
             combatants.sort((a, b) => b.init - a.init);
         }
 
+        // Функция для обновления справочника состояний
+        function renderDictionary() {
+            dictBody.innerHTML = '';
+            
+            if (stateDictionary.length === 0) {
+                dictEmpty.style.display = 'block';
+            } else {
+                dictEmpty.style.display = 'none';
+                stateDictionary.forEach((state, index) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${state.name}</strong></td>
+                        <td>
+                            <input type="text" 
+                                   value="${state.description}" 
+                                   placeholder="Введите описание эффекта..."
+                                   onchange="updateStateDesc(${index}, this.value)">
+                        </td>
+                    `;
+                    dictBody.appendChild(tr);
+                });
+            }
+        }
+
+        // Обновление описания состояния
+        function updateStateDesc(index, val) {
+            stateDictionary[index].description = val;
+        }
+
+        // Добавление состояния в справочник (если его там еще нет)
+        function addToDictionary(stateName) {
+            // Проверяем, нет ли уже такого состояния (без учета регистра)
+            const exists = stateDictionary.find(s => s.name.toLowerCase() === stateName.toLowerCase());
+            if (!exists) {
+                stateDictionary.push({ name: stateName, description: '' });
+                renderDictionary();
+            }
+        }
+
+        // Функция для отрисовки таблицы
         function render() {
             trackerBody.innerHTML = '';
             sortCombatants();
@@ -424,19 +357,34 @@
             combatants.forEach((c, index) => {
                 const tr = document.createElement('tr');
                 
+                // Генерируем HTML для состояний (добавлена кнопка +1)
                 let conditionsHtml = '';
                 if (c.conditions.length > 0) {
                     conditionsHtml = `<div class="conditions-list">
                         ${c.conditions.map((cond, i) => `
                             <div class="condition-item">
                                 <span>${cond.name} (${cond.duration})</span>
-                                <button class="btn btn-small" onclick="reduceCondition('${c.id}', ${i})">-1</button>
+                                <div style="display: flex; gap: 3px;">
+                                    <button class="btn btn-small btn-danger" onclick="changeConditionDuration('${c.id}', ${i}, -1)">-1</button>
+                                    <button class="btn btn-small btn-green" onclick="changeConditionDuration('${c.id}', ${i}, 1)">+1</button>
+                                </div>
                             </div>
                         `).join('')}
                     </div>`;
                 }
 
-                const hpPercent = Math.max(0, Math.min(100, (c.hp / c.maxHp) * 100));
+                // Логика для оверхила
+                let hpPercent = (c.hp / c.maxHp) * 100;
+                let isOverheal = false;
+                
+                if (hpPercent > 100) {
+                    hpPercent = 100; // Визуально полоска не может быть больше 100%
+                    isOverheal = true;
+                } else if (hpPercent < 0) {
+                    hpPercent = 0;
+                }
+
+                const hpFillClass = isOverheal ? 'hp-fill overheal' : 'hp-fill';
 
                 tr.innerHTML = `
                     <td style="text-align: center; font-size: 1.2em; color: #e8b84b; font-weight: bold;">${c.init}</td>
@@ -446,7 +394,7 @@
                             <input type="number" value="${c.hp}" onchange="updateHP('${c.id}', this.value)" style="width: 60px; padding: 4px; text-align: center;"> 
                             <span style="color: #888;">/ ${c.maxHp} ХП</span>
                         </div>
-                        <div class="hp-bar"><div class="hp-fill" style="width: ${hpPercent}%"></div></div>
+                        <div class="hp-bar"><div class="${hpFillClass}" style="width: ${hpPercent}%"></div></div>
                         <div style="margin-top: 8px; font-size: 0.9em;">КД: <b style="color: #e8b84b;">${c.ac}</b></div>
                         <div style="margin-top: 8px; display: flex; gap: 5px; flex-wrap: wrap;">
                             <button class="btn btn-small btn-danger" onclick="changeHP('${c.id}', -5)">-5</button>
@@ -473,6 +421,8 @@
                 trackerBody.appendChild(tr);
             });
         }
+
+        // ==== ФУНКЦИИ ВЗАИМОДЕЙСТВИЯ ====
 
         document.getElementById('add-btn').onclick = () => {
             const name = document.getElementById('char-name').value.trim();
@@ -515,7 +465,7 @@
             const c = combatants.find(c => c.id === id);
             if (c) {
                 c.hp += amount;
-                if (c.hp > c.maxHp) c.hp = c.maxHp;
+                // Убрано ограничение сверху, теперь можно уходить в оверхил
                 render();
             }
         }
@@ -543,15 +493,21 @@
             const c = combatants.find(c => c.id === id);
             if (c) {
                 c.conditions.push({ name: name, duration: duration });
-                nameInput.value = '';
+                nameInput.value = ''; 
+                
+                // Добавляем в справочник
+                addToDictionary(name);
+                
                 render();
             }
         }
 
-        function reduceCondition(charId, condIndex) {
+        // Изменение длительности (может быть +1 или -1)
+        function changeConditionDuration(charId, condIndex, amount) {
             const c = combatants.find(c => c.id === charId);
             if (c && c.conditions[condIndex]) {
-                c.conditions[condIndex].duration -= 1;
+                c.conditions[condIndex].duration += amount;
+                // Если длительность упала до 0 или меньше, удаляем эффект
                 if (c.conditions[condIndex].duration <= 0) {
                     c.conditions.splice(condIndex, 1);
                 }
@@ -574,416 +530,9 @@
             }
         };
 
+        // Первичная отрисовка
         render();
-
-        // ==========================================
-        // ЛОГИКА РЕДАКТОРА КАРТ
-        // ==========================================
-        
-        const TILE_SIZE = 30; // Размер одной клетки в пикселях
-        const canvas = document.getElementById('map-canvas');
-        const ctx = canvas.getContext('2d');
-        const emojiLayer = document.getElementById('emoji-layer');
-        const wrapper = document.getElementById('canvas-wrapper');
-
-        let gridWidth = 20;
-        let gridHeight = 20;
-
-        let currentLayer = 'map'; // 'map' или 'obj'
-        let currentTool = 'brush'; // brush, line, rect, fill, eraser
-        let currentColor = '#c9a227';
-        let currentEmoji = '🔴';
-
-        // Состояние для рисования
-        let isDrawing = false;
-        let startX = 0, startY = 0;
-        let snapshot = null; // Снимок холста для предпросмотра фигур
-
-        // --- ИНИЦИАЛИЗАЦИЯ СЕТКИ ---
-        function initGrid(w, h) {
-            gridWidth = w;
-            gridHeight = h;
-            
-            // Настраиваем размеры
-            canvas.width = gridWidth * TILE_SIZE;
-            canvas.height = gridHeight * TILE_SIZE;
-            emojiLayer.style.width = canvas.width + 'px';
-            emojiLayer.style.height = canvas.height + 'px';
-
-            drawBackground();
-            emojiLayer.innerHTML = ''; // Очищаем фигурки при новой сетке
-        }
-
-        function drawBackground() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            // Заливаем базовым серым
-            ctx.fillStyle = '#333333';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            // Рисуем сетку
-            ctx.strokeStyle = '#444';
-            ctx.lineWidth = 1;
-            
-            for (let x = 0; x <= canvas.width; x += TILE_SIZE) {
-                ctx.beginPath();
-                ctx.moveTo(x, 0);
-                ctx.lineTo(x, canvas.height);
-                ctx.stroke();
-            }
-            for (let y = 0; y <= canvas.height; y += TILE_SIZE) {
-                ctx.beginPath();
-                ctx.moveTo(0, y);
-                ctx.lineTo(canvas.width, y);
-                ctx.stroke();
-            }
-        }
-
-        // --- ЛОГИКА КЛИКОВ ПО ПАНЕЛИ ---
-        
-        document.getElementById('create-grid-btn').onclick = () => {
-            const w = parseInt(document.getElementById('grid-w').value) || 20;
-            const h = parseInt(document.getElementById('grid-h').value) || 20;
-            initGrid(w, h);
-        };
-
-        document.getElementById('layer-map-btn').onclick = () => {
-            currentLayer = 'map';
-            document.getElementById('layer-map-btn').classList.add('active');
-            document.getElementById('layer-obj-btn').classList.remove('active');
-            document.getElementById('map-tools').style.display = 'flex';
-            document.getElementById('obj-tools').style.display = 'none';
-            canvas.style.pointerEvents = 'auto';
-            emojiLayer.style.pointerEvents = 'none'; // Пропускаем клики сквозь слой фигурок
-        };
-
-        document.getElementById('layer-obj-btn').onclick = () => {
-            currentLayer = 'obj';
-            document.getElementById('layer-obj-btn').classList.add('active');
-            document.getElementById('layer-map-btn').classList.remove('active');
-            document.getElementById('map-tools').style.display = 'none';
-            document.getElementById('obj-tools').style.display = 'flex';
-            canvas.style.pointerEvents = 'none';
-            emojiLayer.style.pointerEvents = 'auto';
-        };
-
-        // Слушатели для инструментов
-        document.querySelectorAll('[data-tool]').forEach(btn => {
-            btn.onclick = () => {
-                document.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                currentTool = btn.dataset.tool;
-            };
-        });
-
-        document.getElementById('color-picker').addEventListener('input', (e) => {
-            currentColor = e.target.value;
-        });
-
-        document.querySelectorAll('.emoji-btn').forEach(btn => {
-            btn.onclick = () => {
-                document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                currentEmoji = btn.dataset.emoji;
-            };
-        });
-
-        document.getElementById('clear-map-btn').onclick = () => {
-            if(confirm("Очистить всю карту?")) {
-                drawBackground();
-            }
-        };
-
-        document.getElementById('clear-obj-btn').onclick = () => {
-            if(confirm("Удалить все фигурки?")) {
-                emojiLayer.innerHTML = '';
-            }
-        };
-
-        // --- РИСОВАНИЕ ---
-
-        // Получаем координаты клика в пикселях относительно холста
-        function getMousePos(e) {
-            const rect = canvas.getBoundingClientRect();
-            return {
-                x: e.clientX - rect.left,
-                y: e.clientY - rect.top
-            };
-        }
-
-        // Округление до клетки
-        function getCellPos(pos) {
-            return {
-                col: Math.floor(pos.x / TILE_SIZE),
-                row: Math.floor(pos.y / TILE_SIZE)
-            };
-        }
-
-        // --- ЛОГИКА СЛОЯ ФИГУРОК (СМАЙЛИКИ) ---
-        
-        emojiLayer.addEventListener('mousedown', (e) => {
-            if (currentLayer !== 'obj') return;
-
-            const rect = emojiLayer.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-
-            // Проверяем, не кликнули ли мы на существующий смайлик (чтобы удалить его)
-            if (e.target.classList.contains('placed-emoji')) {
-                e.target.remove();
-                return;
-            }
-
-            // Если это пустое место — ставим новый смайлик
-            // Привязываем к центру клетки для красоты
-            const col = Math.floor(x / TILE_SIZE);
-            const row = Math.floor(y / TILE_SIZE);
-            const centerX = (col * TILE_SIZE) + (TILE_SIZE / 2);
-            const centerY = (row * TILE_SIZE) + (TILE_SIZE / 2);
-
-            const emojiDiv = document.createElement('div');
-            emojiDiv.className = 'placed-emoji';
-            emojiDiv.textContent = currentEmoji;
-            emojiDiv.style.left = centerX + 'px';
-            emojiDiv.style.top = centerY + 'px';
-            
-            // Добавляем обработчик для удаления по клику (на будущее, если понадобится)
-            // В текущей логике мы удаляем через клик по самому смайлику (e.target)
-            
-            emojiLayer.appendChild(emojiDiv);
-        });
-
-        // --- ЛОГИКА СЛОЯ КАРТЫ (РИСОВАНИЕ) ---
-        
-        canvas.addEventListener('mousedown', (e) => {
-            if (currentLayer !== 'map') return;
-            
-            isDrawing = true;
-            const pos = getMousePos(e);
-            const cell = getCellPos(pos);
-            startX = cell.col;
-            startY = cell.row;
-
-            if (currentTool === 'brush') {
-                drawTile(startX, startY, currentColor);
-            } else if (currentTool === 'eraser') {
-                drawTile(startX, startY, '#333333'); // Цвет фона
-            } else if (currentTool === 'fill') {
-                floodFill(startX, startY, currentColor);
-                isDrawing = false; // Заливка делается за один клик
-            } else {
-                // Для фигур сохраняем состояние холста
-                snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            }
-        });
-
-        canvas.addEventListener('mousemove', (e) => {
-            if (!isDrawing || currentLayer !== 'map') return;
-            
-            const pos = getMousePos(e);
-            const cell = getCellPos(pos);
-
-            if (currentTool === 'brush') {
-                drawTile(cell.col, cell.row, currentColor);
-            } else if (currentTool === 'eraser') {
-                drawTile(cell.col, cell.row, '#333333');
-            } else if (currentTool === 'line' || currentTool === 'rect') {
-                // Восстанавливаем снимок и рисуем предпросмотр
-                ctx.putImageData(snapshot, 0, 0);
-                drawGridLines(); // Перерисовываем сетку, так как putImageData её сотрет
-                
-                if (currentTool === 'line') {
-                    drawPreviewLine(startX, startY, cell.col, cell.row, currentColor);
-                } else if (currentTool === 'rect') {
-                    drawPreviewRect(startX, startY, cell.col, cell.row, currentColor);
-                }
-            }
-        });
-
-        canvas.addEventListener('mouseup', (e) => {
-            if (!isDrawing || currentLayer !== 'map') return;
-            isDrawing = false;
-            
-            // Для фигур нужно зафиксировать конечный результат
-            if (currentTool === 'line' || currentTool === 'rect') {
-                const pos = getMousePos(e);
-                const cell = getCellPos(pos);
-                
-                // Очищаем и рисуем финально (без полупрозрачности)
-                ctx.putImageData(snapshot, 0, 0);
-                drawGridLines();
-
-                if (currentTool === 'line') {
-                    drawFinalLine(startX, startY, cell.col, cell.row, currentColor);
-                } else if (currentTool === 'rect') {
-                    drawFinalRect(startX, startY, cell.col, cell.row, currentColor);
-                }
-            }
-        });
-
-        // Если мышь ушла за пределы холста, прекращаем рисовать
-        canvas.addEventListener('mouseleave', () => {
-            isDrawing = false;
-        });
-
-        // --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ РИСОВАНИЯ ---
-
-        function drawTile(col, row, color) {
-            if (col < 0 || col >= gridWidth || row < 0 || row >= gridHeight) return;
-            ctx.fillStyle = color;
-            ctx.fillRect(col * TILE_SIZE, row * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-            // Сразу перерисовываем границы, чтобы они не закрашивались
-            drawGridLines(); 
-        }
-
-        function drawPreviewLine(x0, y0, x1, y1, color) {
-            ctx.strokeStyle = color;
-            ctx.lineWidth = TILE_SIZE - 2; // Толщина линии чуть меньше клетки
-            ctx.lineCap = 'square';
-            ctx.globalAlpha = 0.6; // Полупрозрачный предпросмотр
-            
-            ctx.beginPath();
-            // Рисуем по центрам клеток
-            ctx.moveTo(x0 * TILE_SIZE + TILE_SIZE/2, y0 * TILE_SIZE + TILE_SIZE/2);
-            ctx.lineTo(x1 * TILE_SIZE + TILE_SIZE/2, y1 * TILE_SIZE + TILE_SIZE/2);
-            ctx.stroke();
-            
-            ctx.globalAlpha = 1.0;
-        }
-
-        function drawFinalLine(x0, y0, x1, y1, color) {
-            ctx.strokeStyle = color;
-            ctx.lineWidth = TILE_SIZE - 2;
-            ctx.lineCap = 'square';
-            
-            ctx.beginPath();
-            ctx.moveTo(x0 * TILE_SIZE + TILE_SIZE/2, y0 * TILE_SIZE + TILE_SIZE/2);
-            ctx.lineTo(x1 * TILE_SIZE + TILE_SIZE/2, y1 * TILE_SIZE + TILE_SIZE/2);
-            ctx.stroke();
-            
-            drawGridLines(); // Восстанавливаем сетку поверх закрашенного
-        }
-
-        function drawPreviewRect(x0, y0, x1, y1, color) {
-            const startCol = Math.min(x0, x1);
-            const endCol = Math.max(x0, x1);
-            const startRow = Math.min(y0, y1);
-            const endRow = Math.max(y0, y1);
-
-            ctx.fillStyle = color;
-            ctx.globalAlpha = 0.6;
-            
-            for (let r = startRow; r <= endRow; r++) {
-                for (let c = startCol; c <= endCol; c++) {
-                    ctx.fillRect(c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-                }
-            }
-            ctx.globalAlpha = 1.0;
-        }
-
-        function drawFinalRect(x0, y0, x1, y1, color) {
-            const startCol = Math.min(x0, x1);
-            const endCol = Math.max(x0, x1);
-            const startRow = Math.min(y0, y1);
-            const endRow = Math.max(y0, y1);
-
-            ctx.fillStyle = color;
-            
-            for (let r = startRow; r <= endRow; r++) {
-                for (let c = startCol; c <= endCol; c++) {
-                    ctx.fillRect(c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-                }
-            }
-            drawGridLines();
-        }
-
-        // Функция перерисовки сетки (чтобы она была поверх заливки)
-        function drawGridLines() {
-            ctx.strokeStyle = '#444';
-            ctx.lineWidth = 1;
-            
-            for (let x = 0; x <= canvas.width; x += TILE_SIZE) {
-                ctx.beginPath();
-                ctx.moveTo(x, 0);
-                ctx.lineTo(x, canvas.height);
-                ctx.stroke();
-            }
-            for (let y = 0; y <= canvas.height; y += TILE_SIZE) {
-                ctx.beginPath();
-                ctx.moveTo(0, y);
-                ctx.lineTo(canvas.width, y);
-                ctx.stroke();
-            }
-        }
-
-        // Алгоритм заливки (Flood Fill)
-        function floodFill(startCol, startRow, fillColor) {
-            if (startCol < 0 || startCol >= gridWidth || startRow < 0 || startRow >= gridHeight) return;
-
-            // Получаем цвет пикселя под курсором
-            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const data = imageData.data;
-            
-            // Вычисляем индекс пикселя в центре клетки
-            const px = startCol * TILE_SIZE + Math.floor(TILE_SIZE / 2);
-            const py = startRow * TILE_SIZE + Math.floor(TILE_SIZE / 2);
-            const pixelIndex = (py * canvas.width + px) * 4;
-            
-            // Цвет, который будем закрашивать (RGBA)
-            const targetColor = [
-                data[pixelIndex],
-                data[pixelIndex + 1],
-                data[pixelIndex + 2],
-                data[pixelIndex + 3]
-            ];
-
-            // Парсим HEX цвет для заливки в RGBA
-            const hex = fillColor.replace('#', '');
-            const fillR = parseInt(hex.substring(0, 2), 16);
-            const fillG = parseInt(hex.substring(2, 4), 16);
-            const fillB = parseInt(hex.substring(4, 6), 16);
-
-            // Если целевой цвет совпадает с цветом заливки, выходим
-            if (targetColor[0] === fillR && targetColor[1] === fillG && targetColor[2] === fillB) return;
-
-            // Массив для проверки, были ли мы уже в этой клетке
-            const visited = new Array(gridWidth * gridHeight).fill(false);
-            const queue = [{ col: startCol, row: startRow }];
-
-            ctx.fillStyle = fillColor;
-
-            while (queue.length > 0) {
-                const { col, row } = queue.shift();
-                const idx = row * gridWidth + col;
-
-                if (visited[idx]) continue;
-                visited[idx] = true;
-
-                // Проверяем цвет текущей клетки
-                const cx = col * TILE_SIZE + Math.floor(TILE_SIZE / 2);
-                const cy = row * TILE_SIZE + Math.floor(TILE_SIZE / 2);
-                const cIdx = (cy * canvas.width + cx) * 4;
-
-                if (data[cIdx] !== targetColor[0] || 
-                    data[cIdx+1] !== targetColor[1] || 
-                    data[cIdx+2] !== targetColor[2]) {
-                    continue;
-                }
-
-                // Закрашиваем
-                ctx.fillRect(col * TILE_SIZE, row * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-
-                // Добавляем соседей в очередь
-                if (col > 0) queue.push({ col: col - 1, row });
-                if (col < gridWidth - 1) queue.push({ col: col + 1, row });
-                if (row > 0) queue.push({ col, row: row - 1 });
-                if (row < gridHeight - 1) queue.push({ col, row: row + 1 });
-            }
-            
-            drawGridLines(); // Восстанавливаем сетку
-        }
-
-        // Инициализация при загрузке
-        initGrid(gridWidth, gridHeight);
+        renderDictionary();
     </script>
 </body>
 </html>
