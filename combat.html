@@ -70,7 +70,7 @@
             box-shadow: 0 4px 8px rgba(0,0,0,0.4);
         }
         
-        input[type="text"], input[type="number"] {
+        input[type="text"], input[type="number"], select {
             background-color: #1a1a1a;
             color: #e8e0d0;
             border: 1px solid #555;
@@ -80,7 +80,8 @@
             font-size: 1em;
             transition: border-color 0.2s;
         }
-        input:focus { outline: none; border-color: #c9a227; }
+        input:focus, select:focus { outline: none; border-color: #c9a227; }
+        select { cursor: pointer; }
 
         .btn {
             background-color: #c9a227;
@@ -147,9 +148,8 @@
             transition: width 0.3s ease;
             box-shadow: inset 0 0 5px rgba(0,0,0,0.5);
         }
-        /* Стиль для оверхила (когда ХП больше максимума) */
         .hp-fill.overheal {
-            background-color: #4a90e2; /* Синий цвет для оверхила */
+            background-color: #4a90e2;
         }
 
         /* Блок состояний */
@@ -174,12 +174,17 @@
             display: flex;
             gap: 5px;
             margin-top: 10px;
+            flex-wrap: wrap;
         }
-        .add-cond-form input {
+        .add-cond-form input, .add-cond-form select {
             flex-grow: 1;
             padding: 6px;
             font-size: 0.9em;
-            min-width: 0;
+            min-width: 100px;
+        }
+        .add-cond-form input[type="number"] {
+            flex-grow: 0;
+            width: 60px;
         }
         
         /* Кастомный чекбокс */
@@ -191,7 +196,7 @@
         }
 
         /* ==========================================
-           НОВЫЙ БЛОК: СПРАВОЧНИК СОСТОЯНИЙ
+           СПРАВОЧНИК СОСТОЯНИЙ
            ========================================== */
         .conditions-dictionary {
             background-color: rgba(42, 42, 42, 0.95);
@@ -236,7 +241,6 @@
             background-color: #1a1a1a;
         }
 
-        /* Стили для пустого состояния */
         .empty-dict {
             text-align: center;
             color: #888;
@@ -296,10 +300,43 @@
 
     <script>
         // ==========================================
+        // БАЗА ЗНАНИЙ СОСТОЯНИЙ
+        // ==========================================
+        const stateDatabase = {
+            "Ошеломленный": "Существо пропускает ход. Броски атаки по нему с преимуществом.",
+            "Очарованный": "Не может атаковать цель, которой был очарован. Искуситель кидает соц проверки с преимуществом по очарованному существу.",
+            "Опутанный": "Обездвижен, атаки по нему с преимуществом, у существа также броски атаки и ловкости с помехой.",
+            "Сбитый с ног": "Броски атаки с помехой, перемещается ползком. По существу атака с преимуществом вблизи и с помехой издалека.",
+            "Отравленный": "Помеха на броски атаки и проверки навыков.",
+            "Оглохший": "Совершает с помехой броски связанные со слухом.",
+            "Ослепший": "Проваливает всё связанное со зрением. Броски атаки по нему с преимуществом, а броски атаки слепого с помехой.",
+            "Немой": "Цель не может говорить и произносить свои мысли, проваливает все спасброски связанные со словами.",
+            "Невидимый": "Броски по нему с помехой, а его атаки с преимуществом. Невозможно увидеть без помощи магии или особого чувства.",
+            "Окаменевший": "Сопротивление ко всем видам урона, ядам и болезням. Недееспособно и не осознаёт окружение.",
+            "Испуганный": "Атака по испугавшему его существу всегда с помехой, не может приближаться к источнику страха.",
+            "Отмеченный": "По существу с меткой любая попадающая атака является критической и наносит максимальный урон.",
+            "Провоцирующий": "Атаки по существам кроме этого проходят с помехой.",
+            "Ярость": "Преимущество к броскам атаки и к броскам атаки по этому существу.",
+            "Вдохновение": "Может добавить к броску кость к4-к6 и т.д.",
+            "Обезумевший": "Цель получает дополнительный ход, но также имеет 50% шанс совершить действие направленное в другую сторону. (Автоматически создает копию в трекере!)",
+            "Полёт": "Существо способно перемещаться в воздухе и не получать дебаффов от тайлов.",
+            "Кровотечение": "Цель получает 1к4-1к6 урона за каждый дот кровотечения. Дот растёт в начале каждого следующего хода, пока союзник не использует на цели действие 'помощи'. Кровотечение игнорирует временное здоровье.",
+            "Божественный щит": "Цель имеет щит, блокирующий любое количество урона единоразово. Щит сбрасывается, а цель не получает урона.",
+            "Горение": "Цель горит и воспламеняет всё что находится рядом, при перемещении оставляет след из огня, при входе в который также накладывается эффект горение. Горение наносит 1к4-1к6 урона за каждый дот горения. Дот увеличивается в начале каждого хода и при перемещении по горящей плитке.",
+            "Испуг-приказ": "Цель вынуждена отойти от искусителя на 15 фт и потерять в свой ход способность к перемещению, а также совершает действия против искусителя с помехой.",
+            "Истощение": "При бросках к20 результат уменьшается на уровень*2, скорость падает на 5 фт за каждый уровень. При получении 6 уровня цель умирает.",
+            "Подверженный кислоте": "Цель получает к4-к6-к8 урона от состояния в начале хода, и её уровень кд уменьшен на 2.",
+            "Заморожен": "Цель обездвижена и имеет помеху на атаки, атаки по цели с преимуществом.",
+            "Замедленный": "Скорость перемещения цели падает на половину, также цель не может совершать реакции.",
+            "Шипы": "Атакующий в близи цель получает четверть наносимого им урона.",
+            "Проклятье": "Когда цель подвергается проклятию, его стат силы опускается на 1к4 каждый раз, когда цель ему подвергается. Когда здоровье цели опустится до 0, цель умирает. Избавиться от проклятия и восстановить силы можно только во время длительного отдыха.",
+            "Вампиризм": "Цель лечится на половину от наносимого ей урона."
+        };
+
+        // ==========================================
         // ЛОГИКА БОЕВОГО ТРЕКЕРА
         // ==========================================
         let combatants = [];
-        // Массив для хранения справочника состояний
         let stateDictionary = [];
 
         const trackerBody = document.getElementById('tracker-body');
@@ -310,7 +347,6 @@
             combatants.sort((a, b) => b.init - a.init);
         }
 
-        // Функция для обновления справочника состояний
         function renderDictionary() {
             dictBody.innerHTML = '';
             
@@ -334,22 +370,20 @@
             }
         }
 
-        // Обновление описания состояния
         function updateStateDesc(index, val) {
             stateDictionary[index].description = val;
         }
 
-        // Добавление состояния в справочник (если его там еще нет)
         function addToDictionary(stateName) {
-            // Проверяем, нет ли уже такого состояния (без учета регистра)
             const exists = stateDictionary.find(s => s.name.toLowerCase() === stateName.toLowerCase());
             if (!exists) {
-                stateDictionary.push({ name: stateName, description: '' });
+                // Если состояние есть в базе знаний, берем описание оттуда
+                const desc = stateDatabase[stateName] || '';
+                stateDictionary.push({ name: stateName, description: desc });
                 renderDictionary();
             }
         }
 
-        // Функция для отрисовки таблицы
         function render() {
             trackerBody.innerHTML = '';
             sortCombatants();
@@ -357,7 +391,6 @@
             combatants.forEach((c, index) => {
                 const tr = document.createElement('tr');
                 
-                // Генерируем HTML для состояний (добавлена кнопка +1)
                 let conditionsHtml = '';
                 if (c.conditions.length > 0) {
                     conditionsHtml = `<div class="conditions-list">
@@ -373,18 +406,23 @@
                     </div>`;
                 }
 
-                // Логика для оверхила
                 let hpPercent = (c.hp / c.maxHp) * 100;
                 let isOverheal = false;
                 
                 if (hpPercent > 100) {
-                    hpPercent = 100; // Визуально полоска не может быть больше 100%
+                    hpPercent = 100;
                     isOverheal = true;
                 } else if (hpPercent < 0) {
                     hpPercent = 0;
                 }
 
                 const hpFillClass = isOverheal ? 'hp-fill overheal' : 'hp-fill';
+
+                // Формируем список опций для выбора состояния
+                let optionsHtml = '<option value="">Выбрать...</option>';
+                for (const key in stateDatabase) {
+                    optionsHtml += `<option value="${key}">${key}</option>`;
+                }
 
                 tr.innerHTML = `
                     <td style="text-align: center; font-size: 1.2em; color: #e8b84b; font-weight: bold;">${c.init}</td>
@@ -406,8 +444,11 @@
                     <td>
                         ${conditionsHtml}
                         <div class="add-cond-form">
-                            <input type="text" id="cond-name-${c.id}" placeholder="Эффект">
-                            <input type="number" id="cond-dur-${c.id}" placeholder="Раунды" style="width: 70px;" value="1">
+                            <select id="cond-select-${c.id}" onchange="handleSelectCondition('${c.id}', this.value)">
+                                ${optionsHtml}
+                            </select>
+                            <input type="text" id="cond-name-${c.id}" placeholder="Свое">
+                            <input type="number" id="cond-dur-${c.id}" placeholder="Раунды" value="1">
                             <button class="btn btn-small" onclick="addCondition('${c.id}')">+</button>
                         </div>
                     </td>
@@ -465,7 +506,6 @@
             const c = combatants.find(c => c.id === id);
             if (c) {
                 c.hp += amount;
-                // Убрано ограничение сверху, теперь можно уходить в оверхил
                 render();
             }
         }
@@ -478,36 +518,71 @@
             }
         }
 
+        // Обработка выбора из выпадающего списка (чтобы сразу подставлялось имя)
+        function handleSelectCondition(charId, selectedValue) {
+            if (selectedValue) {
+                document.getElementById(`cond-name-${charId}`).value = selectedValue;
+            }
+        }
+
         function addCondition(id) {
+            const selectInput = document.getElementById(`cond-select-${id}`);
             const nameInput = document.getElementById(`cond-name-${id}`);
             const durInput = document.getElementById(`cond-dur-${id}`);
             
-            const name = nameInput.value.trim();
+            // Если выбрано из списка, берем его, иначе берем из текстового поля
+            let name = selectInput.value || nameInput.value.trim();
             const duration = parseInt(durInput.value) || 1;
 
             if (!name) {
-                alert("Введите название эффекта!");
+                alert("Выберите состояние или введите текст!");
                 return;
             }
 
             const c = combatants.find(c => c.id === id);
             if (c) {
+                // Добавляем состояние текущему существу
                 c.conditions.push({ name: name, duration: duration });
-                nameInput.value = ''; 
                 
                 // Добавляем в справочник
                 addToDictionary(name);
+                
+                // СПЕЦИАЛЬНАЯ ЛОГИКА ДЛЯ "ОБЕЗУМЕВШИЙ"
+                if (name === "Обезумевший") {
+                    // Создаем копию с уникальным ID и немного отличающимся именем для визуала
+                    const cloneId = Date.now().toString() + "_clone";
+                    
+                    // Клонируем массив состояний (глубокая копия)
+                    const clonedConditions = c.conditions.map(cond => ({ ...cond }));
+                    
+                    const clone = {
+                        id: cloneId,
+                        name: c.name + " (Обезумевший)", // Добавляем пометку
+                        init: c.init, 
+                        hp: c.hp,
+                        maxHp: c.maxHp,
+                        ac: c.ac,
+                        conditions: clonedConditions, 
+                        concentration: c.concentration
+                    };
+
+                    // Добавляем клон в бой
+                    combatants.push(clone);
+                }
+
+                // Очищаем поля после добавления
+                selectInput.value = "";
+                nameInput.value = '';
+                durInput.value = '1';
                 
                 render();
             }
         }
 
-        // Изменение длительности (может быть +1 или -1)
         function changeConditionDuration(charId, condIndex, amount) {
             const c = combatants.find(c => c.id === charId);
             if (c && c.conditions[condIndex]) {
                 c.conditions[condIndex].duration += amount;
-                // Если длительность упала до 0 или меньше, удаляем эффект
                 if (c.conditions[condIndex].duration <= 0) {
                     c.conditions.splice(condIndex, 1);
                 }
@@ -530,7 +605,6 @@
             }
         };
 
-        // Первичная отрисовка
         render();
         renderDictionary();
     </script>
