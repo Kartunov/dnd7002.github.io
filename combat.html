@@ -18,6 +18,7 @@
             padding: 40px 20px;
             line-height: 1.6;
             box-sizing: border-box;
+            position: relative; /* Для абсолютного позиционирования кнопки */
         }
 
         h1 {
@@ -53,6 +54,108 @@
             text-align: center;
             margin-bottom: 30px;
             font-style: italic;
+        }
+
+        /* ==========================================
+           КНОПКА И МОДАЛЬНОЕ ОКНО БРОСКА КУБОВ
+           ========================================== */
+        .dice-btn {
+            position: absolute;
+            top: 40px;
+            right: 20px;
+            background-color: #c9a227;
+            color: #1a1a1a;
+            border: none;
+            padding: 10px 15px;
+            font-size: 1.5em;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.5);
+            z-index: 100;
+        }
+        .dice-btn:hover {
+            background-color: #e8b84b;
+            transform: scale(1.1);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: none; /* Скрыто по умолчанию */
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: #2a2a2a;
+            border: 2px solid #c9a227;
+            border-radius: 8px;
+            padding: 25px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.8);
+            text-align: center;
+        }
+
+        .modal-content h3 {
+            color: #c9a227;
+            font-family: 'Cinzel', serif;
+            margin-top: 0;
+            font-size: 1.5em;
+        }
+
+        .dice-controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .dice-controls input, .dice-controls select {
+            background-color: #1a1a1a;
+            color: #e8e0d0;
+            border: 1px solid #555;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 1.2em;
+            text-align: center;
+        }
+        .dice-controls input[type="number"] { width: 80px; }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .dice-result {
+            margin-top: 20px;
+            font-size: 1.4em;
+            color: #e8b84b;
+            min-height: 40px;
+            font-weight: bold;
+            background-color: #1a1a1a;
+            padding: 15px;
+            border-radius: 4px;
+            border: 1px solid #444;
+            word-break: break-word;
+        }
+        .dice-result .detail {
+            font-size: 0.7em;
+            color: #aaa;
+            font-weight: normal;
+            display: block;
+            margin-top: 5px;
         }
 
         /* Форма добавления */
@@ -250,6 +353,37 @@
     </style>
 </head>
 <body>
+    <!-- Кнопка броска кубов -->
+    <button class="dice-btn" id="open-dice-btn" title="Бросок кубиков">🎲</button>
+
+    <!-- Модальное окно броска -->
+    <div class="modal-overlay" id="dice-modal">
+        <div class="modal-content">
+            <h3>Бросок кубиков</h3>
+            <div class="dice-controls">
+                <input type="number" id="dice-count" value="1" min="1" max="100" title="Количество">
+                <select id="dice-type">
+                    <option value="4">к4</option>
+                    <option value="6">к6</option>
+                    <option value="8">к8</option>
+                    <option value="10">к10</option>
+                    <option value="12">к12</option>
+                    <option value="20" selected>к20</option>
+                    <option value="100">к100</option>
+                </select>
+                <span style="font-size: 1.5em; line-height: 2;">+</span>
+                <input type="number" id="dice-mod" value="0" style="width: 70px;" title="Модификатор">
+            </div>
+            <div class="modal-actions">
+                <button class="btn" id="roll-btn">Бросить</button>
+                <button class="btn btn-danger" id="close-dice-btn">Закрыть</button>
+            </div>
+            <div class="dice-result" id="dice-result-box">
+                <!-- Результат появится здесь -->
+            </div>
+        </div>
+    </div>
+
     <h1>⚔️ Боевой трекер</h1>
     <div class="header-nav">
         <a href="index.html">← Назад на главную</a>
@@ -299,6 +433,64 @@
     </div>
 
     <script>
+        // ==========================================
+        // ЛОГИКА БРОСКА КУБОВ
+        // ==========================================
+        const openDiceBtn = document.getElementById('open-dice-btn');
+        const closeDiceBtn = document.getElementById('close-dice-btn');
+        const diceModal = document.getElementById('dice-modal');
+        const rollBtn = document.getElementById('roll-btn');
+        const diceResultBox = document.getElementById('dice-result-box');
+
+        // Открытие/закрытие модального окна
+        openDiceBtn.onclick = () => {
+            diceModal.classList.add('active');
+            diceResultBox.innerHTML = ''; // Очищаем прошлый результат
+        };
+        closeDiceBtn.onclick = () => diceModal.classList.remove('active');
+        
+        // Закрытие по клику вне окна
+        diceModal.onclick = (e) => {
+            if (e.target === diceModal) {
+                diceModal.classList.remove('active');
+            }
+        };
+
+        // Логика броска
+        rollBtn.onclick = () => {
+            const count = parseInt(document.getElementById('dice-count').value) || 1;
+            const type = parseInt(document.getElementById('dice-type').value) || 20;
+            const mod = parseInt(document.getElementById('dice-mod').value) || 0;
+
+            let rolls = [];
+            let sum = 0;
+
+            for (let i = 0; i < count; i++) {
+                const roll = Math.floor(Math.random() * type) + 1;
+                rolls.push(roll);
+                sum += roll;
+            }
+
+            const total = sum + mod;
+
+            // Формируем строку с формулой
+            let formula = `${count}к${type}`;
+            if (mod > 0) formula += ` + ${mod}`;
+            if (mod < 0) formula += ` - ${Math.abs(mod)}`;
+
+            // Формируем строку с деталями бросков
+            let details = rolls.join(' + ');
+            if (mod > 0) details += ` + ${mod}`;
+            if (mod < 0) details += ` - ${Math.abs(mod)}`;
+
+            // Выводим результат
+            diceResultBox.innerHTML = `
+                <div>${formula} = ${total}</div>
+                <span class="detail">(${details})</span>
+            `;
+        };
+
+
         // ==========================================
         // БАЗА ЗНАНИЙ СОСТОЯНИЙ
         // ==========================================
@@ -377,7 +569,6 @@
         function addToDictionary(stateName) {
             const exists = stateDictionary.find(s => s.name.toLowerCase() === stateName.toLowerCase());
             if (!exists) {
-                // Если состояние есть в базе знаний, берем описание оттуда
                 const desc = stateDatabase[stateName] || '';
                 stateDictionary.push({ name: stateName, description: desc });
                 renderDictionary();
@@ -418,7 +609,6 @@
 
                 const hpFillClass = isOverheal ? 'hp-fill overheal' : 'hp-fill';
 
-                // Формируем список опций для выбора состояния
                 let optionsHtml = '<option value="">Выбрать...</option>';
                 for (const key in stateDatabase) {
                     optionsHtml += `<option value="${key}">${key}</option>`;
@@ -518,7 +708,6 @@
             }
         }
 
-        // Обработка выбора из выпадающего списка (чтобы сразу подставлялось имя)
         function handleSelectCondition(charId, selectedValue) {
             if (selectedValue) {
                 document.getElementById(`cond-name-${charId}`).value = selectedValue;
@@ -530,7 +719,6 @@
             const nameInput = document.getElementById(`cond-name-${id}`);
             const durInput = document.getElementById(`cond-dur-${id}`);
             
-            // Если выбрано из списка, берем его, иначе берем из текстового поля
             let name = selectInput.value || nameInput.value.trim();
             const duration = parseInt(durInput.value) || 1;
 
@@ -541,23 +729,15 @@
 
             const c = combatants.find(c => c.id === id);
             if (c) {
-                // Добавляем состояние текущему существу
                 c.conditions.push({ name: name, duration: duration });
-                
-                // Добавляем в справочник
                 addToDictionary(name);
                 
-                // СПЕЦИАЛЬНАЯ ЛОГИКА ДЛЯ "ОБЕЗУМЕВШИЙ"
                 if (name === "Обезумевший") {
-                    // Создаем копию с уникальным ID и немного отличающимся именем для визуала
                     const cloneId = Date.now().toString() + "_clone";
-                    
-                    // Клонируем массив состояний (глубокая копия)
                     const clonedConditions = c.conditions.map(cond => ({ ...cond }));
-                    
                     const clone = {
                         id: cloneId,
-                        name: c.name + " (Обезумевший)", // Добавляем пометку
+                        name: c.name + " (Обезумевший)",
                         init: c.init, 
                         hp: c.hp,
                         maxHp: c.maxHp,
@@ -565,12 +745,9 @@
                         conditions: clonedConditions, 
                         concentration: c.concentration
                     };
-
-                    // Добавляем клон в бой
                     combatants.push(clone);
                 }
 
-                // Очищаем поля после добавления
                 selectInput.value = "";
                 nameInput.value = '';
                 durInput.value = '1';
