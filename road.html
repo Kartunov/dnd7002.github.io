@@ -97,6 +97,15 @@
             min-height: 80px;
         }
 
+        /* Кнопки */
+        .buttons-row {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
         .btn {
             background-color: #c9a227;
             color: #1a1a1a;
@@ -109,11 +118,16 @@
             cursor: pointer;
             transition: background-color 0.2s, transform 0.1s;
             box-shadow: 0 2px 4px rgba(0,0,0,0.3);
-            display: block;
-            margin: 0 auto;
         }
         .btn:hover { background-color: #e8b84b; }
         .btn:active { transform: scale(0.98); }
+        
+        .btn-random {
+            background-color: #4a90e2; /* Синяя кнопка для рандома */
+        }
+        .btn-random:hover {
+            background-color: #7ab5f5;
+        }
 
         /* Стили для итогового результата (нижняя таблица) */
         .result-container {
@@ -246,7 +260,10 @@
             </tr>
         </table>
         
-        <button class="btn" id="download-word-btn">Скачать в Word (.doc)</button>
+        <div class="buttons-row">
+            <button class="btn btn-random" id="random-btn">🎲 Сгенерировать</button>
+            <button class="btn" id="download-word-btn">Скачать в Word (.doc)</button>
+        </div>
     </div>
 
     <!-- Блок результата -->
@@ -326,6 +343,26 @@
         condSelect.addEventListener('change', updateTable);
         priceSelect.addEventListener('change', updateTable);
         descInput.addEventListener('input', updateTable);
+
+        // === НОВАЯ ЛОГИКА: СЛУЧАЙНАЯ ГЕНЕРАЦИЯ ===
+        document.getElementById('random-btn').addEventListener('click', () => {
+            // Вспомогательная функция для выбора случайного элемента из <select> (кроме первого пустого)
+            const getRandomOption = (selectElement) => {
+                const options = selectElement.options;
+                // Начинаем с индекса 1, чтобы не выбрать "— Выберите —"
+                const randomIndex = Math.floor(Math.random() * (options.length - 1)) + 1;
+                return options[randomIndex].value;
+            };
+
+            // Заполняем списки случайными значениями
+            targetSelect.value = getRandomOption(targetSelect);
+            timeSelect.value = getRandomOption(timeSelect);
+            condSelect.value = getRandomOption(condSelect);
+            priceSelect.value = getRandomOption(priceSelect);
+
+            // Обновляем итоговую таблицу
+            updateTable();
+        });
 
         // Экспорт в Word
         document.getElementById('download-word-btn').addEventListener('click', function() {
